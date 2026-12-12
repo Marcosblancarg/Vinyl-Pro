@@ -8,9 +8,17 @@ Drop any audio file (`WAV`, `FLAC`, `MP3`, `OGG`) onto the platter to cut a 45°
 
 ---
 
-## Download (Windows Portable `.exe`)
+## Download (Windows & macOS)
 
-A standalone portable Windows (x64) executable — **`Vinyl-Pro-1.0.0-Portable.exe`** (~80 MB, no installer required) — is available in the [**Releases**](https://github.com/Marcosblancarg/Vinyl-Pro/releases) section of this repository.
+Pre-built binaries are available in the [**Releases**](https://github.com/Marcosblancarg/Vinyl-Pro/releases) section of this repository:
+
+| Platform | Architecture | Package | Notes |
+| :--- | :--- | :--- | :--- |
+| **Windows** | x64 | `Vinyl-Pro-1.0.0-Portable.exe` | Standalone portable executable (~80 MB, no installer required) |
+| **macOS** | Apple Silicon (`arm64`) | `Vinyl-Pro-1.0.0-arm64.dmg` | Drag `Vinyl-Pro.app` to Applications (~104 MB) |
+
+> **macOS Gatekeeper note:** Since the app is not notarized with a paid Apple Developer ID, if macOS says the app is damaged or from an unidentified developer, run once in Terminal:  
+> `xattr -cr /Applications/Vinyl-Pro.app`
 
 ---
 
