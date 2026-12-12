@@ -1,0 +1,52 @@
+{
+  "name": "vinyl-pro",
+  "version": "1.0.0",
+  "description": "Vinyl-Pro — Physical Vinyl Turntable Emulator (Electron + WebGL2 + AudioWorklet)",
+  "main": "dist-electron/main.cjs",
+  "type": "module",
+  "scripts": {
+    "build:pre": "node scripts/build-electron.mjs",
+    "dev": "node scripts/dev.mjs",
+    "build": "node scripts/build-electron.mjs && npx tsc --noEmit && npx vite build",
+    "start": "node scripts/start.mjs",
+    "dist:win": "node scripts/build-electron.mjs && npx tsc --noEmit && npx vite build && npx electron-builder --win portable",
+    "test:physics": "npx tsx tests/physics.test.ts"
+  },
+  "build": {
+    "appId": "com.vinylpro.app",
+    "productName": "Vinyl-Pro",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "Vinyl-Pro.ico"
+    ],
+    "asarUnpack": [
+      "Vinyl-Pro.ico"
+    ],
+    "win": {
+      "icon": "Vinyl-Pro.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "Vinyl-Pro-1.0.0-Portable.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.25.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.0"
+  }
+}
