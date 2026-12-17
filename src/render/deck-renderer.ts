@@ -12,7 +12,7 @@ import {
 } from '../dsp/constants.ts';
 import { CARTRIDGES } from '../dsp/cartridges.ts';
 import { CoverArtData } from '../dsp/cover-art.ts';
-import { CartridgeId, RecordCutData, ScratchMark, TelemetryData } from '../types/vinyl.ts';
+import { CartridgeId, DiscSide, RecordCutData, ScratchMark, TelemetryData } from '../types/vinyl.ts';
 import { createLabelCanvas } from './label-canvas.ts';
 import { FRAG_SHADER, VERT_SHADER } from './shaders.ts';
 
@@ -67,6 +67,14 @@ export class DeckRenderer {
   private armHover = false;
   private prevPointerAngle = 0;
   private labelSeq = 0;
+
+  private flipActive = false;
+  private flipStartMs = 0;
+  private flipDurationMs = 1150;
+  private flipDir: 1 | -1 = 1;
+  private flipSwapped = false;
+  private flipOnMidpoint: (() => void) | null = null;
+  private flipOnComplete: (() => void) | null = null;
 
   private lastTel: TelemetryData = {
     thp: 0,
@@ -134,9 +142,10 @@ export class DeckRenderer {
     const names = [
       'u_res', 'u_platterCenter', 'u_viewScale', 'u_discAngle', 'u_platterAngle',
       'u_ecc', 'u_power', 'u_motor', 'u_reverse', 'u_needleLight', 'u_strobePhase',
-      'u_rProgStart', 'u_rProgEnd', 'u_hasRecord', 'u_pivot', 'u_armAlpha',
-      'u_armZb', 'u_armLe', 'u_armBeta', 'u_armHover', 'u_cartColor', 'u_isConcorde',
-      'u_scratchCount', 'u_scratches', 'u_scratchSev', 'u_visTex', 'u_labelTex',
+      'u_rProgStart', 'u_rProgEnd', 'u_hasRecord', 'u_flipProgress', 'u_flipDir',
+      'u_pivot', 'u_armAlpha', 'u_armZb', 'u_armLe', 'u_armBeta', 'u_armHover',
+      'u_cartColor', 'u_isConcorde', 'u_scratchCount', 'u_scratches', 'u_scratchSev',
+      'u_visTex', 'u_labelTex',
     ];
     for (const n of names) {
       this.uniforms[n] = gl.getUniformLocation(prog, n);
@@ -181,7 +190,13 @@ export class DeckRenderer {
     return tex;
   }
 
-  public setRecord(rec: RecordCutData, rpm: number, coverArt?: CoverArtData | null): void {
+  public setRecord(
+    rec: RecordCutData,
+    rpm: number,
+    coverArt?: CoverArtData | null,
+    side: DiscSide = 'A',
+    showSideBadge = false
+  ): void {
     const gl = this.gl;
     this.hasRecord = true;
     this.rProgStart = rec.rTab[0] ?? R_LEADIN;
@@ -201,6 +216,18 @@ export class DeckRenderer {
       rec.vis.data
     );
 
+    this.setLabelPreview(rec.title, rpm, rec.durationSec, coverArt ?? null, side, showSideBadge);
+  }
+
+  public setLabelPreview(
+    title: string,
+    rpm: number,
+    durationSec: number,
+    coverArt: CoverArtData | null,
+    side: DiscSide = 'A',
+    showSideBadge = false
+  ): void {
+    const gl = this.gl;
     const seq = ++this.labelSeq;
     const uploadLabel = (canvas: HTMLCanvasElement) => {
       gl.bindTexture(gl.TEXTURE_2D, this.labelTex);
@@ -208,7 +235,7 @@ export class DeckRenderer {
       gl.generateMipmap(gl.TEXTURE_2D);
     };
 
-    uploadLabel(createLabelCanvas(rec.title, rpm, rec.durationSec));
+    uploadLabel(createLabelCanvas(title, rpm, durationSec, null, side, showSideBadge));
 
     if (coverArt && coverArt.data.length > 0 && typeof createImageBitmap === 'function') {
       const blob = new Blob([coverArt.data as unknown as BlobPart], { type: coverArt.mime || 'image/jpeg' });
@@ -216,7 +243,7 @@ export class DeckRenderer {
         .then((bitmap) => {
           try {
             if (seq === this.labelSeq) {
-              uploadLabel(createLabelCanvas(rec.title, rpm, rec.durationSec, bitmap));
+              uploadLabel(createLabelCanvas(title, rpm, durationSec, bitmap, side, showSideBadge));
             }
           } finally {
             bitmap.close();
@@ -226,6 +253,49 @@ export class DeckRenderer {
           // Keep standard label if embedded image cannot be decoded
         });
     }
+  }
+
+  public startFlipAnimation(
+    dir: 1 | -1,
+    onMidpoint: () => void,
+    onComplete: () => void,
+    durationMs = 1150
+  ): void {
+    this.flipActive = true;
+    this.flipStartMs = -1;
+    this.flipDurationMs = Math.max(400, durationMs);
+    this.flipDir = dir;
+    this.flipSwapped = false;
+    this.flipOnMidpoint = onMidpoint;
+    this.flipOnComplete = onComplete;
+  }
+
+  public hasPassedFlipMidpoint(): boolean {
+    return this.flipActive && this.flipSwapped;
+  }
+
+  public isFlipping(): boolean {
+    return this.flipActive;
+  }
+
+  public updateRecordVisuals(rec: RecordCutData): void {
+    const gl = this.gl;
+    this.hasRecord = true;
+    this.rProgStart = rec.rTab[0] ?? R_LEADIN;
+    this.rProgEnd = rec.rTab[rec.rTab.length - 1] ?? R_LOCK;
+    gl.bindTexture(gl.TEXTURE_2D, this.visTex);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.R8,
+      rec.vis.cols,
+      rec.vis.rows,
+      0,
+      gl.RED,
+      gl.UNSIGNED_BYTE,
+      rec.vis.data
+    );
   }
 
   public setCartridge(id: CartridgeId): void {
@@ -293,7 +363,7 @@ export class DeckRenderer {
     };
 
     this.canvas.addEventListener('pointerdown', (ev) => {
-      if (ev.button !== 0) return;
+      if (ev.button !== 0 || this.flipActive) return;
       const [wx, wy] = this.screenToWorld(ev.clientX, ev.clientY);
       const rPlatter = Math.hypot(wx, wy);
 
@@ -372,6 +442,7 @@ export class DeckRenderer {
 
     // Double-click anywhere on the vinyl grooves to auto-cue the needle to that radius
     this.canvas.addEventListener('dblclick', (ev) => {
+      if (this.flipActive) return;
       const [wx, wy] = this.screenToWorld(ev.clientX, ev.clientY);
       const r = Math.hypot(wx, wy);
       if (r >= 0.052 && r <= 0.149 && !this.isOverTonearm(wx, wy)) {
@@ -389,8 +460,11 @@ export class DeckRenderer {
       this.canvas.width = w;
       this.canvas.height = h;
     }
-    this.viewScale = Math.min(w / 0.44, h / 0.365);
-    this.platterCenterWorld = [-0.018, 0.0];
+    const isPortraitCanvas = w / Math.max(1, h) < 1.25;
+    this.viewScale = isPortraitCanvas
+      ? Math.min(w / 0.415, h / 0.365)
+      : Math.min(w / 0.44, h / 0.365);
+    this.platterCenterWorld = isPortraitCanvas ? [-0.028, 0.0] : [-0.018, 0.0];
   }
 
   public render(nowMs: number): void {
@@ -418,6 +492,30 @@ export class DeckRenderer {
     gl.uniform1f(this.uniforms.u_rProgStart, this.rProgStart);
     gl.uniform1f(this.uniforms.u_rProgEnd, this.rProgEnd);
     gl.uniform1f(this.uniforms.u_hasRecord, this.hasRecord ? 1.0 : 0.0);
+
+    let flipProg = 0.0;
+    if (this.flipActive) {
+      if (this.flipStartMs < 0) {
+        this.flipStartMs = nowMs;
+      }
+      const raw = (nowMs - this.flipStartMs) / this.flipDurationMs;
+      if (raw >= 0.5 && !this.flipSwapped) {
+        this.flipSwapped = true;
+        this.flipOnMidpoint?.();
+      }
+      if (raw >= 1.0) {
+        this.flipActive = false;
+        flipProg = 0.0;
+        const doneCb = this.flipOnComplete;
+        this.flipOnMidpoint = null;
+        this.flipOnComplete = null;
+        doneCb?.();
+      } else {
+        flipProg = Math.max(0.0, raw);
+      }
+    }
+    gl.uniform1f(this.uniforms.u_flipProgress, flipProg);
+    gl.uniform1f(this.uniforms.u_flipDir, this.flipDir);
 
     gl.uniform2f(this.uniforms.u_pivot, PIVOT_X, PIVOT_Y);
     gl.uniform1f(this.uniforms.u_armAlpha, t.al);

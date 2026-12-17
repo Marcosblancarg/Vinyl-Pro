@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { cutRecord } from '../src/dsp/cut.ts';
+import { cutRecord, splitTrackDurationsForSideA } from '../src/dsp/cut.ts';
 import { Engine } from '../src/dsp/engine.ts';
-import { alphaForRadius, grooveRadius, TAU } from '../src/dsp/constants.ts';
+import { ALPHA_REST, alphaForRadius, grooveRadius, TAU } from '../src/dsp/constants.ts';
 import { generateSynthDemo } from '../src/dsp/synth-demo.ts';
 import { encodeWav } from '../src/dsp/wav-encoder.ts';
 import { CARTRIDGE_LIST } from '../src/dsp/cartridges.ts';
@@ -228,5 +228,97 @@ const extractedFlac = extractCoverArt(flac);
 assert.ok(extractedFlac !== null, 'Extracts FLAC METADATA_BLOCK_PICTURE cover art');
 assert.equal(extractedFlac.mime, 'image/png');
 assert.deepEqual(Array.from(extractedFlac.data), Array.from(fakeImg));
+
+console.log('[Test 11] Testing full vinyl side multi-track cut & seamless background update...');
+const makeTone = (freq: number, secs: number) => {
+  const len = fs44 * secs;
+  const buf = new Float32Array(len);
+  for (let i = 0; i < len; i++) buf[i] = 0.55 * Math.sin((TAU * freq * i) / fs44);
+  return buf;
+};
+const tr1L = makeTone(220, 4);
+const tr1R = makeTone(220, 4);
+const tr2L = makeTone(440, 3);
+const tr2R = makeTone(440, 3);
+const tr3L = makeTone(660, 3);
+const tr3R = makeTone(660, 3);
+
+const singleCut = cutRecord([{ L: tr1L, R: tr1R, title: 'Track 1' }], fs44, { albumTitle: 'Test Side A' });
+const sideCut = cutRecord(
+  [
+    { L: tr1L, R: tr1R, title: 'Track 1' },
+    { L: tr2L, R: tr2R, title: 'Track 2' },
+    { L: tr3L, R: tr3R, title: 'Track 3' },
+  ],
+  fs44,
+  { albumTitle: 'Test Side A' }
+);
+assert.equal(sideCut.tracks.length, 3, 'Side cut contains all 3 track groove ranges');
+assert.ok(sideCut.tracks[1].theta0 > sideCut.tracks[0].theta1, 'Track 2 starts after Track 1 + gap');
+assert.ok(sideCut.tracks[2].theta0 > sideCut.tracks[1].theta1, 'Track 3 starts after Track 2 + gap');
+
+const engSide = new Engine(fs);
+engSide.setPower(true);
+engSide.setMotor(true);
+engSide.setRecord(singleCut);
+engSide.cueTo(alphaForRadius(grooveRadius(singleCut.rTab, singleCut.tracks[0].theta0 + 0.1)));
+const sL = new Float32Array(4096);
+const sR = new Float32Array(4096);
+for (let i = 0; i < 16; i++) engSide.process(sL, sR, 4096);
+const thBefore = engSide.thGroove;
+engSide.seamlessUpdateRecord(sideCut);
+assert.equal(engSide.thGroove, thBefore, 'seamlessUpdateRecord preserves exact groove angle without reset');
+engSide.process(sL, sR, 4096);
+assert.ok(rms(sL) > 0.05, `Seamless side merge keeps Track 1 playing uninterrupted, got rms=${rms(sL)}`);
+engSide.jumpToRadius(grooveRadius(sideCut.rTab, sideCut.tracks[1].theta0 + 0.2));
+let t2Rms = 0;
+for (let i = 0; i < 18; i++) {
+  engSide.process(sL, sR, 4096);
+  if (i >= 12) t2Rms = Math.max(t2Rms, rms(sL));
+}
+assert.ok(t2Rms > 0.05, `Jumping to Track 2 on full vinyl side plays audio, got rms=${t2Rms}`);
+
+console.log('[Test 12] Testing Side A / Side B overflow split and flip playback...');
+const fit3 = splitTrackDurationsForSideA([240, 240, 240], 1200);
+assert.deepEqual(fit3, { sideACount: 3, hasOverflow: false }, 'Three 4-min tracks fit on Side A');
+const split5 = splitTrackDurationsForSideA([300, 300, 300, 300, 300], 1200);
+assert.deepEqual(split5, { sideACount: 3, hasOverflow: true }, 'Five 5-min tracks overflow 2 tracks to Side B');
+
+const recCapA = cutRecord(
+  [
+    { L: tr1L, R: tr1R, title: 'Side A Tr1' },
+    { L: tr2L, R: tr2R, title: 'Side A Tr2' },
+    { L: tr3L, R: tr3R, title: 'Side B Overflow' },
+  ],
+  fs44,
+  { albumTitle: 'Album — Side A', maxSideSec: 16 }
+);
+assert.ok(
+  (recCapA.completeTrackCount ?? recCapA.tracks.length) < 3,
+  `maxSideSec=16s caps Side A before Track 3 (completeTrackCount=${recCapA.completeTrackCount})`
+);
+const recCapB = cutRecord(
+  [{ L: tr3L, R: tr3R, title: 'Side B Overflow' }],
+  fs44,
+  { albumTitle: 'Album — Side B' }
+);
+
+const engFlip = new Engine(fs);
+engFlip.setPower(true);
+engFlip.setMotor(true);
+engFlip.setRecord(recCapA);
+engFlip.cueTo(alphaForRadius(grooveRadius(recCapA.rTab, recCapA.tracks[0].theta0 + 0.1)));
+for (let i = 0; i < 14; i++) engFlip.process(sL, sR, 4096);
+engFlip.cueTo(ALPHA_REST);
+for (let i = 0; i < 8; i++) engFlip.process(sL, sR, 4096);
+engFlip.setRecord(recCapB);
+engFlip.cueTo(alphaForRadius(grooveRadius(recCapB.rTab, recCapB.tracks[0].theta0 + 0.1)));
+let flipBRms = 0;
+for (let i = 0; i < 20; i++) {
+  engFlip.process(sL, sR, 4096);
+  assert.ok(Number.isFinite(sL[0]) && Number.isFinite(sR[0]), 'Flipped Side B outputs finite samples');
+  if (i >= 14) flipBRms = Math.max(flipBRms, rms(sL));
+}
+assert.ok(flipBRms > 0.05, `Flipped Side B must play audio cleanly, got rms=${flipBRms}`);
 
 console.log('ALL PHYSICS, HI-FI & WAV TESTS PASSED!');

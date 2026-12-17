@@ -4,10 +4,14 @@ import { TelemetryData } from '../types/vinyl.ts';
 
 export interface RecorderUIHandlers {
   onLoadTrackClick: () => void;
+  onLoadFolderClick: () => void;
+  onDriveClick?: () => void;
   onStartRec: () => void;
   onStopRec: () => RecordedTake;
   onPureHiFiToggle: () => void;
   onBypassToggle: () => void;
+  onGroove3DToggle: () => void;
+  onOscToggle: () => void;
   onKnockClick: () => void;
   onLabToggle: () => void;
   getAudioContext: () => AudioContext | null;
@@ -18,13 +22,14 @@ export class RecorderUI {
   public modalBackdrop: HTMLDivElement;
 
   private trackPill!: HTMLDivElement;
+  private sideProgressEl!: HTMLDivElement;
   private recBtn!: HTMLButtonElement;
   private recLed!: HTMLDivElement;
   private recTimerEl!: HTMLSpanElement;
-  private vuL!: HTMLDivElement;
-  private vuR!: HTMLDivElement;
   private pureHiFiBtn!: HTMLButtonElement;
   private bypassBtn!: HTMLButtonElement;
+  private groove3DBtn!: HTMLButtonElement;
+  private oscBtn!: HTMLButtonElement;
   private dspPill!: HTMLDivElement;
 
   private waveCanvas!: HTMLCanvasElement;
@@ -59,7 +64,7 @@ export class RecorderUI {
     const left = document.createElement('div');
     left.className = 'brand-group';
     left.innerHTML = `
-      <div class="brand-logo">VINYL-PRO <span class="brand-badge">LAB</span></div>
+      <div class="brand-logo">VINYL-PRO <span class="brand-badge">v1.2.0</span></div>
     `;
     this.trackPill = document.createElement('div');
     this.trackPill.className = 'track-pill';
@@ -68,16 +73,37 @@ export class RecorderUI {
 
     const loadBtn = document.createElement('button');
     loadBtn.className = 'hw-btn';
-    loadBtn.textContent = 'LOAD TRACK (WAV/FLAC/MP3/OGG)';
+    loadBtn.textContent = 'LOAD TRACK';
+    loadBtn.title = 'Load single audio file (WAV/FLAC/MP3/OGG)';
     loadBtn.addEventListener('click', () => this.handlers.onLoadTrackClick());
     left.appendChild(loadBtn);
+
+    const loadFolderBtn = document.createElement('button');
+    loadFolderBtn.className = 'hw-btn';
+    loadFolderBtn.textContent = 'LOAD FOLDER';
+    loadFolderBtn.title = 'Load folder as full Vinyl Side (plays Track 1 while cutting rest in background)';
+    loadFolderBtn.addEventListener('click', () => this.handlers.onLoadFolderClick());
+    left.appendChild(loadFolderBtn);
+
+    if (!window.rp8000API && this.handlers.onDriveClick) {
+      const driveBtn = document.createElement('button');
+      driveBtn.className = 'hw-btn active-amber';
+      driveBtn.textContent = 'CLOUD CRATE';
+      driveBtn.title = 'Browse cloud audio crate (Web edition)';
+      driveBtn.addEventListener('click', () => this.handlers.onDriveClick?.());
+      left.appendChild(driveBtn);
+    }
+
+    this.sideProgressEl = document.createElement('div');
+    this.sideProgressEl.className = 'side-progress-pill';
+    left.appendChild(this.sideProgressEl);
 
     const center = document.createElement('div');
     center.className = 'recorder-strip';
 
     this.recBtn = document.createElement('button');
     this.recBtn.className = 'hw-btn';
-    this.recBtn.textContent = 'REC / SAMPLE [R]';
+    this.recBtn.textContent = 'REC [R]';
     this.recBtn.addEventListener('click', () => this.toggleRecording());
 
     this.recLed = document.createElement('div');
@@ -87,19 +113,9 @@ export class RecorderUI {
     this.recTimerEl.className = 'rec-timer';
     this.recTimerEl.textContent = '00:00.00';
 
-    const vuWrap = document.createElement('div');
-    vuWrap.className = 'vu-wrap';
-    vuWrap.innerHTML = `
-      <div class="vu-track"><div class="vu-fill" id="vu-l"></div></div>
-      <div class="vu-track"><div class="vu-fill" id="vu-r"></div></div>
-    `;
-    this.vuL = vuWrap.querySelector('#vu-l')!;
-    this.vuR = vuWrap.querySelector('#vu-r')!;
-
     center.appendChild(this.recBtn);
     center.appendChild(this.recLed);
     center.appendChild(this.recTimerEl);
-    center.appendChild(vuWrap);
 
     const right = document.createElement('div');
     right.className = 'top-actions';
@@ -115,6 +131,18 @@ export class RecorderUI {
     this.bypassBtn.textContent = 'A/B: VINYL';
     this.bypassBtn.addEventListener('click', () => this.handlers.onBypassToggle());
 
+    this.groove3DBtn = document.createElement('button');
+    this.groove3DBtn.className = 'hw-btn';
+    this.groove3DBtn.textContent = '3D GROOVE';
+    this.groove3DBtn.title = 'Toggle 3D Microscopic Groove Scope';
+    this.groove3DBtn.addEventListener('click', () => this.handlers.onGroove3DToggle());
+
+    this.oscBtn = document.createElement('button');
+    this.oscBtn.className = 'hw-btn';
+    this.oscBtn.textContent = 'OSC';
+    this.oscBtn.title = 'Toggle Stereo Oscilloscope (L/R & X-Y)';
+    this.oscBtn.addEventListener('click', () => this.handlers.onOscToggle());
+
     const knockBtn = document.createElement('button');
     knockBtn.className = 'hw-btn';
     knockBtn.textContent = 'KNOCK [K]';
@@ -122,7 +150,7 @@ export class RecorderUI {
 
     const labBtn = document.createElement('button');
     labBtn.className = 'hw-btn active-cyan';
-    labBtn.textContent = 'LAB / RACK [TAB]';
+    labBtn.textContent = 'LAB [TAB]';
     labBtn.addEventListener('click', () => this.handlers.onLabToggle());
 
     this.dspPill = document.createElement('div');
@@ -131,6 +159,8 @@ export class RecorderUI {
 
     right.appendChild(this.pureHiFiBtn);
     right.appendChild(this.bypassBtn);
+    right.appendChild(this.groove3DBtn);
+    right.appendChild(this.oscBtn);
     right.appendChild(knockBtn);
     right.appendChild(labBtn);
     right.appendChild(this.dspPill);
@@ -268,7 +298,7 @@ export class RecorderUI {
       this.isRecording = false;
       cancelAnimationFrame(this.timerRaf);
       this.recBtn.classList.remove('active-red');
-      this.recBtn.textContent = 'REC / SAMPLE [R]';
+      this.recBtn.textContent = 'REC [R]';
       this.recLed.classList.remove('recording');
       const take = this.handlers.onStopRec();
       if (take.L.length > 0) {
@@ -456,11 +486,20 @@ export class RecorderUI {
     this.pureHiFiBtn.classList.toggle('active-green', on);
   }
 
+  public setGroove3DVisual(on: boolean): void {
+    this.groove3DBtn.classList.toggle('active-amber', on);
+  }
+
+  public setOscVisual(on: boolean): void {
+    this.oscBtn.classList.toggle('active-cyan', on);
+  }
+
+  public setSideProgress(msg: string): void {
+    this.sideProgressEl.textContent = msg;
+    this.sideProgressEl.classList.toggle('visible', !!msg);
+  }
+
   public updateTelemetry(tel: TelemetryData): void {
-    const pctL = Math.min(100, Math.sqrt(Math.min(1, tel.peakL)) * 100);
-    const pctR = Math.min(100, Math.sqrt(Math.min(1, tel.peakR)) * 100);
-    this.vuL.style.width = `${pctL.toFixed(1)}%`;
-    this.vuR.style.width = `${pctR.toFixed(1)}%`;
     this.dspPill.textContent = `DSP ${(tel.load * 100).toFixed(1)}%`;
   }
 }

@@ -288,6 +288,11 @@ export class Engine {
     this.initSurfaceGeometry(rec ? Math.max(1, rec.n & 0x7fffffff) : 12345);
   }
 
+  public seamlessUpdateRecord(rec: RecordCutData): void {
+    // Hot-swap full vinyl side while Track 1 keeps playing uninterrupted
+    this.rec = rec;
+  }
+
   public setPower(on: boolean): void {
     this.powerOn = !!on;
   }

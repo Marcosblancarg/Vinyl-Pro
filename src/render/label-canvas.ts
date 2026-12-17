@@ -1,9 +1,13 @@
+import { DiscSide } from '../types/vinyl.ts';
+
 // Generates a 512x512 center record label texture for the WebGL2 vinyl shader.
 export function createLabelCanvas(
   title: string,
   rpm: number,
   durationSec: number,
-  coverImage?: ImageBitmap | null
+  coverImage?: ImageBitmap | null,
+  side: DiscSide = 'A',
+  showSideBadge = false
 ): HTMLCanvasElement {
   const size = 512;
   const canvas = document.createElement('canvas');
@@ -39,9 +43,38 @@ export function createLabelCanvas(
     ctx.beginPath();
     ctx.arc(cx, cy, 240, 0, Math.PI * 2);
     ctx.stroke();
+
+    if (showSideBadge) {
+      const pw = 114;
+      const ph = 32;
+      const px = cx - pw / 2;
+      const py = 404 - ph / 2;
+      const r = 16;
+      ctx.fillStyle = 'rgba(14, 10, 7, 0.82)';
+      ctx.beginPath();
+      ctx.moveTo(px + r, py);
+      ctx.arcTo(px + pw, py, px + pw, py + ph, r);
+      ctx.arcTo(px + pw, py + ph, px, py + ph, r);
+      ctx.arcTo(px, py + ph, px, py, r);
+      ctx.arcTo(px, py, px + pw, py, r);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = side === 'B' ? '#f59e0b' : '#e69d45';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = side === 'B' ? '#ffd080' : '#f3e5cf';
+      ctx.font = '700 16px "Consolas", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`SIDE ${side}`, cx, 405);
+      ctx.textBaseline = 'alphabetic';
+    }
     ctx.restore();
   } else {
-    // Deep satin black/charcoal vinyl label base with cyan accent rings
+    const accent = side === 'B' ? '#f59e0b' : '#00d2ff';
+    // Deep satin black/charcoal vinyl label base with side-coded accent rings
     const bg = ctx.createRadialGradient(cx, cy, 18, cx, cy, 256);
     bg.addColorStop(0, '#1e222a');
     bg.addColorStop(0.55, '#13161c');
@@ -49,7 +82,7 @@ export function createLabelCanvas(
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, size, size);
 
-    ctx.strokeStyle = '#00d2ff';
+    ctx.strokeStyle = accent;
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.arc(cx, cy, 232, 0, Math.PI * 2);
@@ -61,10 +94,10 @@ export function createLabelCanvas(
     ctx.arc(cx, cy, 218, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.fillStyle = '#00d2ff';
+    ctx.fillStyle = accent;
     ctx.font = '700 20px "Segoe UI", system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('VINYL-PRO', cx, 108);
+    ctx.fillText('VINYL-PRO v1.2', cx, 108);
 
     ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
     ctx.font = '600 13px "Consolas", monospace';
@@ -97,11 +130,11 @@ export function createLabelCanvas(
     const durStr = `${mins}:${secs.toString().padStart(2, '0')}`;
     const rpmLabel = Math.abs(rpm - 33.333) < 0.5 ? '33⅓ RPM' : `${Math.round(rpm)} RPM`;
 
-    ctx.fillStyle = '#9aa7b8';
+    ctx.fillStyle = side === 'B' ? '#f59e0b' : '#9aa7b8';
     ctx.font = '600 16px "Consolas", monospace';
-    ctx.fillText(`SIDE A  •  ${rpmLabel}  •  ${durStr}`, cx, 356);
+    ctx.fillText(`SIDE ${side}  •  ${rpmLabel}  •  ${durStr}`, cx, 356);
 
-    ctx.fillStyle = 'rgba(0, 210, 255, 0.72)';
+    ctx.fillStyle = side === 'B' ? 'rgba(245, 158, 11, 0.78)' : 'rgba(0, 210, 255, 0.72)';
     ctx.font = '600 12px "Consolas", monospace';
     ctx.fillText('RIAA 3180 / 318 / 75 µs   •   STEREO', cx, 384);
   }

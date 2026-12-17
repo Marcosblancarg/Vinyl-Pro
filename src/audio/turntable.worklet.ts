@@ -111,12 +111,18 @@ class TurntableWorklet extends AudioWorkletProcessor {
   private count = 0;
   private recSeq = 0;
   private scopeOn = false;
+  private visStream = false;
   private tick = 0;
   private busy = 0;
   private frames = 0;
   private load = 0;
   private recording = false;
   private scratchFallback = new Float32Array(128);
+  private waveRingL = new Float32Array(256);
+  private waveRingR = new Float32Array(256);
+  private waveSnapL = new Float32Array(256);
+  private waveSnapR = new Float32Array(256);
+  private wavePtr = 0;
   private now: () => number;
 
   constructor() {
@@ -145,6 +151,10 @@ class TurntableWorklet extends AudioWorkletProcessor {
     switch (m.t) {
       case 'record':
         e.setRecord(m.rec);
+        this.recSeq = m.seq ?? 0;
+        break;
+      case 'recordSeamless':
+        e.seamlessUpdateRecord(m.rec);
         this.recSeq = m.seq ?? 0;
         break;
       case 'power':
@@ -237,6 +247,9 @@ class TurntableWorklet extends AudioWorkletProcessor {
       case 'scope':
         this.scopeOn = !!m.on;
         break;
+      case 'visStream':
+        this.visStream = !!m.on;
+        break;
       case 'rec':
         this.recording = !!m.on;
         break;
@@ -253,6 +266,16 @@ class TurntableWorklet extends AudioWorkletProcessor {
     this.busy += this.now() - t0;
     this.frames += L.length;
     this.count += L.length;
+
+    if (this.visStream) {
+      let p = this.wavePtr;
+      for (let i = 0; i < L.length; i++) {
+        this.waveRingL[p] = L[i];
+        this.waveRingR[p] = R[i];
+        p = (p + 1) & 255;
+      }
+      this.wavePtr = p;
+    }
 
     if (this.recording) {
       // Copy render quantum (128 samples) for lossless post-preamp capture
@@ -273,6 +296,16 @@ class TurntableWorklet extends AudioWorkletProcessor {
       }
       const includeScope = this.scopeOn && (this.tick++ & 1) === 0;
       const tel = this.e.telemetry(this.load, this.recSeq, includeScope);
+      if (this.visStream) {
+        const p = this.wavePtr;
+        for (let k = 0; k < 256; k++) {
+          const idx = (p + k) & 255;
+          this.waveSnapL[k] = this.waveRingL[idx];
+          this.waveSnapR[k] = this.waveRingR[idx];
+        }
+        tel.waveL = this.waveSnapL;
+        tel.waveR = this.waveSnapR;
+      }
       this.port.postMessage({ t: 'tel', tel });
     }
     return true;

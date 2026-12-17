@@ -67,6 +67,18 @@ export interface ScratchMark {
   width: number;
 }
 
+export type DiscSide = 'A' | 'B';
+
+export interface DiscSidesState {
+  activeSide: DiscSide;
+  hasSideB: boolean;
+  isFlipping: boolean;
+  sideATitle: string;
+  sideBTitle: string;
+  sideATrackCount: number;
+  sideBTrackCount: number;
+}
+
 export interface RecordCutData {
   fs: number;
   spr: number;
@@ -82,6 +94,7 @@ export interface RecordCutData {
   Vfs: number;
   deEssDb: number;
   truncated: boolean;
+  completeTrackCount?: number;
   tracks: { title: string; theta0: number; theta1: number }[];
   vis: {
     data: Uint8Array;
@@ -143,4 +156,6 @@ export interface TelemetryData {
   inProgram: boolean;
   inLockedGroove: boolean;
   microscope?: MicroscopeSnapshot;
+  waveL?: Float32Array;
+  waveR?: Float32Array;
 }

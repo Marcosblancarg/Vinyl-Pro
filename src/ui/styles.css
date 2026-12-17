@@ -1,16 +1,16 @@
 :root {
-  --bg-app: #08090c;
-  --bg-chassis: #121419;
-  --bg-panel: #161920;
-  --bg-control: #1c2029;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-bright: rgba(255, 255, 255, 0.18);
-  --text-main: #eef2f7;
-  --text-dim: #8b95a5;
+  --bg-app: #090604;
+  --bg-chassis: #1a110b;
+  --bg-panel: #18110c;
+  --bg-control: #241911;
+  --border-subtle: rgba(235, 195, 145, 0.12);
+  --border-bright: rgba(235, 195, 145, 0.24);
+  --text-main: #f3ece4;
+  --text-dim: #a89989;
   --accent-cyan: #00d2ff;
   --accent-blue: #3b82f6;
   --accent-red: #ff3b4e;
-  --accent-amber: #f59e0b;
+  --accent-amber: #e69d45;
   --accent-green: #22c55e;
   --font-ui: 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-mono: 'Consolas', 'JetBrains Mono', monospace;
@@ -45,13 +45,13 @@ html, body, #app {
 .top-bar {
   height: 54px;
   min-height: 54px;
-  background: linear-gradient(180deg, #1a1d24 0%, #111318 100%);
+  background: linear-gradient(180deg, #21160e 0%, #140d08 100%);
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 16px;
-  gap: 12px;
+  padding: 0 14px;
+  gap: 10px;
   z-index: 20;
 }
 
@@ -102,18 +102,19 @@ html, body, #app {
 }
 
 .hw-btn {
-  background: linear-gradient(180deg, #272c38 0%, #1b1f28 100%);
+  background: linear-gradient(180deg, #2b1f16 0%, #1c130d 100%);
   border: 1px solid var(--border-bright);
   color: var(--text-main);
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.05em;
-  padding: 6px 11px;
+  letter-spacing: 0.04em;
+  padding: 6px 10px;
   border-radius: 4px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  white-space: nowrap;
   transition: border-color 0.12s, background 0.12s, box-shadow 0.12s;
 }
 
@@ -224,25 +225,272 @@ html, body, #app {
   flex: 1;
   position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 12px 16px;
+  padding: 10px 14px;
+  gap: 8px;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 45%, #161922 0%, #07080b 85%);
+  background: radial-gradient(circle at 50% 45%, #1c120b 0%, #070503 85%);
+}
+
+.stage-row {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
 }
 
 .rp8000-deck {
   position: relative;
-  width: min(1160px, 100%);
-  height: min(740px, 100%);
+  width: min(1130px, calc(100% - 104px));
+  height: min(730px, 100%);
   aspect-ratio: 1.52 / 1;
   max-height: 100%;
   max-width: 100%;
-  background: #111318;
+  background: #140c07;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(220, 175, 125, 0.24);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 220, 180, 0.14);
   overflow: hidden;
+}
+
+/* Dedicated Side Stereo VU Meter */
+.side-vu-panel {
+  width: 88px;
+  height: min(640px, 92%);
+  background: linear-gradient(180deg, #1b120c 0%, #100a06 100%);
+  border: 1px solid rgba(220, 175, 125, 0.22);
+  border-radius: 10px;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 220, 180, 0.09);
+  flex-shrink: 0;
+}
+
+.side-vu-title {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--accent-amber);
+}
+
+.side-vu-canvas {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  display: block;
+}
+
+.side-vu-readout {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-dim);
+  text-align: center;
+  line-height: 1.3;
+}
+
+/* Multi-track Side A Strip */
+.side-tracks-strip {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  max-width: 1220px;
+  width: 100%;
+  overflow-x: auto;
+  padding: 4px 8px;
+  background: rgba(20, 13, 8, 0.92);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.side-tracks-strip.visible {
+  display: flex;
+}
+
+.side-track-btn {
+  background: #231810;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 4px 9px;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.side-track-btn.active {
+  border-color: var(--accent-amber);
+  color: #fff;
+  background: rgba(230, 157, 69, 0.2);
+}
+
+.side-progress-pill {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--accent-amber);
+  background: rgba(230, 157, 69, 0.12);
+  border: 1px solid rgba(230, 157, 69, 0.35);
+  padding: 3px 8px;
+  border-radius: 4px;
+  display: none;
+  white-space: nowrap;
+}
+
+.side-progress-pill.visible {
+  display: inline-flex;
+}
+
+/* Toggleable Floating Visualizers (3D Groove Scope & Stereo Oscilloscope) */
+.vis-dock {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  max-width: calc(100vw - 32px);
+  z-index: 35;
+  pointer-events: none;
+}
+
+.vis-panel {
+  position: relative;
+  width: 390px;
+  max-width: calc(100vw - 36px);
+  max-height: calc(100vh - 88px);
+  background: rgba(18, 12, 8, 0.94);
+  border: 1px solid var(--border-bright);
+  border-radius: 8px;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(8px);
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+.vis-panel.groove-3d-panel {
+  width: 520px;
+}
+
+.vis-panel.open {
+  display: flex;
+}
+
+.vis-panel-head {
+  padding: 7px 14px 7px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--accent-amber);
+}
+
+.vis-panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.vis-mini-btn {
+  background: #241911;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.vis-mini-btn.active {
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+}
+
+.vis-canvas {
+  width: 100%;
+  height: 210px;
+  display: block;
+  background: #070504;
+}
+
+.vis-canvas-wrap {
+  position: relative;
+  width: 100%;
+  height: 360px;
+  overflow: hidden;
+  background: #050505;
+}
+
+.vis-canvas-wrap .vis-canvas {
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+.vis-hud-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 4px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: #e7ddd3;
+  background: linear-gradient(180deg, rgba(10, 8, 6, 0) 0%, rgba(10, 8, 6, 0.78) 100%);
+  pointer-events: none;
+}
+
+.vis-resize-handle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 14px;
+  height: 14px;
+  cursor: nesw-resize;
+  z-index: 6;
+  background: linear-gradient(225deg, rgba(230, 157, 69, 0.75) 0%, rgba(230, 157, 69, 0.75) 35%, transparent 40%);
+  border-top-right-radius: 8px;
+}
+
+.vis-resize-right {
+  position: absolute;
+  top: 14px;
+  right: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: ew-resize;
+  z-index: 5;
+}
+
+.vis-resize-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 14px;
+  height: 6px;
+  cursor: ns-resize;
+  z-index: 5;
 }
 
 .deck-canvas {
@@ -251,6 +499,7 @@ html, body, #app {
   width: 100%;
   height: 100%;
   display: block;
+  touch-action: none;
 }
 
 /* Left Control Cluster (Pads, Power, Start/Stop, RPM, Reverse) */
@@ -513,6 +762,7 @@ html, body, #app {
   border: 2px solid #41495b;
   position: relative;
   cursor: ns-resize;
+  touch-action: none;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6);
 }
 
@@ -1033,4 +1283,540 @@ input[type="range"] {
   justify-content: space-between;
   align-items: center;
   gap: 8px;
+}
+
+/* Side A / Side B Vinyl Flip Selector (shown when Side B overflow exists) */
+.deck-side-flip {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  display: none;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  background: rgba(20, 13, 8, 0.92);
+  border: 1px solid rgba(230, 157, 69, 0.38);
+  border-radius: 999px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 220, 180, 0.12);
+  backdrop-filter: blur(6px);
+}
+
+.deck-side-flip.visible {
+  display: inline-flex;
+}
+
+.side-pill-btn {
+  background: #231810;
+  border: 1px solid rgba(220, 175, 125, 0.22);
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.side-pill-btn:hover {
+  color: #fff;
+  border-color: rgba(230, 157, 69, 0.55);
+}
+
+.side-pill-btn.active {
+  background: linear-gradient(180deg, rgba(230, 157, 69, 0.34) 0%, rgba(168, 102, 28, 0.28) 100%);
+  border-color: var(--accent-amber);
+  color: #fff;
+  box-shadow: 0 0 10px rgba(230, 157, 69, 0.32);
+}
+
+.side-pill-btn.prompt-flip {
+  border-color: #f59e0b;
+  color: #ffd080;
+  animation: pulseFlipPrompt 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes pulseFlipPrompt {
+  from { box-shadow: 0 0 4px rgba(245, 158, 11, 0.25); }
+  to { box-shadow: 0 0 14px rgba(245, 158, 11, 0.75); }
+}
+
+.side-flip-icon-btn {
+  background: #17100b;
+  border: 1px solid rgba(220, 175, 125, 0.25);
+  color: var(--accent-amber);
+  font-size: 12px;
+  line-height: 1;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.25s ease, border-color 0.15s ease;
+}
+
+.side-flip-icon-btn:hover {
+  border-color: var(--accent-amber);
+  color: #fff;
+}
+
+.side-flip-icon-btn.flipping {
+  animation: spinFlipIcon 1.15s cubic-bezier(0.45, 0.05, 0.55, 0.95);
+}
+
+@keyframes spinFlipIcon {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(180deg); }
+}
+
+.side-badge-chip {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #ffd080;
+  background: rgba(230, 157, 69, 0.18);
+  border: 1px solid rgba(230, 157, 69, 0.45);
+  padding: 4px 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+/* Google Drive Cloud Crate Modal (Web edition) */
+.drive-modal {
+  width: 680px;
+  max-width: 95vw;
+  max-height: 88vh;
+  background: linear-gradient(180deg, #1b120c 0%, #120b07 100%);
+  border-color: rgba(230, 157, 69, 0.35);
+}
+
+.drive-setup-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: rgba(0, 0, 0, 0.36);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+}
+
+.drive-origin-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.drive-origin-row code {
+  font-family: var(--font-mono);
+  color: var(--accent-cyan);
+  user-select: all;
+}
+
+.drive-id-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.drive-input {
+  flex: 1;
+  min-width: 0;
+  background: #0b0705;
+  border: 1px solid var(--border-subtle);
+  border-radius: 5px;
+  color: var(--text-main);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 6px 9px;
+}
+
+.drive-input:focus {
+  outline: none;
+  border-color: var(--accent-amber);
+}
+
+.drive-guide {
+  margin: 2px 0 0;
+  padding-left: 18px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-dim);
+}
+
+.drive-browser {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.drive-toolbar {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.drive-crumb-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.drive-breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.drive-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 310px;
+  min-height: 140px;
+  overflow-y: auto;
+  padding: 6px;
+  background: #0a0604;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+}
+
+.drive-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  background: #170f0a;
+  border: 1px solid rgba(220, 175, 125, 0.14);
+  border-radius: 5px;
+  padding: 7px 10px;
+  color: var(--text-main);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.drive-row:hover {
+  border-color: var(--accent-amber);
+  background: #231710;
+}
+
+.drive-row-folder {
+  color: #ffd080;
+  font-weight: 600;
+}
+
+.drive-row-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.drive-ext-badge {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 3px;
+  color: var(--accent-cyan);
+  background: rgba(0, 210, 255, 0.12);
+  border: 1px solid rgba(0, 210, 255, 0.35);
+}
+
+.drive-row-meta {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-dim);
+  flex-shrink: 0;
+}
+
+.drive-empty {
+  padding: 28px 12px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.drive-status {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.drive-upload-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: rgba(0, 210, 255, 0.06);
+  border: 1px solid rgba(0, 210, 255, 0.28);
+  border-radius: 6px;
+}
+
+.drive-upload-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* =====================================================================
+   EXCLUSIVE PORTRAIT MOBILE INTERFACE (<= 860px)
+   Desktop / Electron layout (> 860px) stays 100% untouched
+   ===================================================================== */
+@media (max-width: 860px) {
+  html,
+  body,
+  #app {
+    height: auto;
+    min-height: 100dvh;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .app-shell {
+    height: auto;
+    min-height: 100dvh;
+  }
+
+  /* Compact touch-friendly Top Bar */
+  .top-bar {
+    height: auto;
+    min-height: 0;
+    flex-wrap: wrap;
+    padding: max(8px, env(safe-area-inset-top)) 10px 8px;
+    gap: 6px;
+  }
+
+  .brand-group {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .brand-logo {
+    font-size: 13px;
+  }
+
+  .track-pill {
+    order: 10;
+    flex: 1 1 100%;
+    max-width: 100%;
+    font-size: 11px;
+    padding: 4px 8px;
+  }
+
+  .recorder-strip {
+    flex: 1 1 auto;
+    justify-content: space-between;
+    padding: 4px 8px;
+    gap: 6px;
+  }
+
+  .top-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 5px;
+    justify-content: flex-start;
+  }
+
+  .hw-btn {
+    padding: 6px 8px;
+    font-size: 10px;
+  }
+
+  .dsp-pill {
+    display: none;
+  }
+
+  /* Vertical Turntable Stage: Unobstructed Platter -> Horizontal VU -> Stacked Controls */
+  .stage {
+    flex: none;
+    overflow: visible;
+    justify-content: flex-start;
+    padding: 8px 10px max(26px, env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+
+  .stage-row {
+    flex-direction: column;
+    flex: none;
+    gap: 8px;
+  }
+
+  .rp8000-deck {
+    width: 100%;
+    height: auto;
+    aspect-ratio: auto;
+    max-height: none;
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+    padding-bottom: 10px;
+  }
+
+  .deck-canvas {
+    position: relative;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1.06 / 1;
+    border-radius: 11px 11px 0 0;
+  }
+
+  .deck-side-flip {
+    top: 8px;
+    padding: 3px 5px;
+  }
+
+  /* Horizontal Stereo VU strip below platter */
+  .side-vu-panel {
+    width: 100%;
+    height: 48px;
+    flex-direction: row;
+    padding: 6px 10px;
+    gap: 8px;
+  }
+
+  .side-vu-title {
+    font-size: 8px;
+    white-space: nowrap;
+  }
+
+  .side-vu-canvas {
+    height: 32px;
+    width: auto;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .side-vu-readout {
+    font-size: 8.5px;
+    min-width: 44px;
+    text-align: right;
+  }
+
+  /* Reposition left & right control clusters cleanly below platter (zero overlap) */
+  .left-cluster,
+  .right-cluster {
+    position: static;
+    width: 100%;
+    padding: 8px 10px 0;
+    pointer-events: auto;
+  }
+
+  .left-cluster {
+    gap: 8px;
+  }
+
+  .transport-panel {
+    order: 1;
+  }
+
+  .pad-bank {
+    order: 2;
+  }
+
+  .pads-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+
+  .perf-pad {
+    min-height: 44px;
+    font-size: 9px;
+  }
+
+  .transport-panel > .reverse-btn:last-of-type {
+    display: none;
+  }
+
+  .right-cluster {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .lcd-panel {
+    order: 1;
+  }
+
+  .arm-card {
+    order: 2;
+  }
+
+  .pitch-card {
+    order: 3;
+    grid-column: 1 / -1;
+  }
+
+  .knobs-card {
+    order: 4;
+    grid-column: 1 / -1;
+  }
+
+  .fader-well {
+    min-height: 128px;
+  }
+
+  /* Mobile Drawers, Visualizers & Google Drive Modal */
+  .studio-drawer {
+    width: 100vw;
+    max-width: 100vw;
+  }
+
+  .vis-dock {
+    left: 8px;
+    right: 8px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    flex-direction: column;
+    align-items: stretch;
+    width: calc(100vw - 16px);
+    max-width: calc(100vw - 16px);
+    gap: 8px;
+  }
+
+  .vis-panel,
+  .vis-panel.groove-3d-panel {
+    width: 100% !important;
+    max-width: 100%;
+  }
+
+  .vis-canvas-wrap {
+    height: 230px !important;
+  }
+
+  .vis-resize-handle,
+  .vis-resize-right,
+  .vis-resize-top {
+    display: none;
+  }
+
+  .drive-modal {
+    width: 96vw;
+    max-height: 90dvh;
+    padding: 12px;
+    gap: 8px;
+  }
+
+  .drive-toolbar,
+  .drive-upload-row {
+    flex-wrap: wrap;
+  }
 }

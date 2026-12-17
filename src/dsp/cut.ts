@@ -18,6 +18,10 @@ import {
 import { G1K, T1, T2, T3, bilinear, onePole, riaaPlayback } from './math.ts';
 import { RecordCutData } from '../types/vinyl.ts';
 
+export const MAX_SIDE_SEC = 20 * 60;
+export const SIDE_OVERHEAD_SEC = 7.2;
+export const TRACK_GAP_SEC = 3.6;
+
 export interface CutTrackInput {
   L: Float32Array;
   R?: Float32Array;
@@ -30,7 +34,30 @@ export interface CutOptions {
   ellipticalHz?: number;
   zMax?: number;
   maxExtra?: number;
+  maxSideSec?: number;
+  albumTitle?: string;
   onProgress?: (pct: number, stage: string) => void;
+}
+
+export function splitTrackDurationsForSideA(
+  durationsSec: number[],
+  maxSideSec = MAX_SIDE_SEC
+): { sideACount: number; hasOverflow: boolean } {
+  if (durationsSec.length <= 1) {
+    return { sideACount: durationsSec.length, hasOverflow: false };
+  }
+  let acc = SIDE_OVERHEAD_SEC + durationsSec[0];
+  let sideACount = 1;
+  for (let i = 1; i < durationsSec.length; i++) {
+    const next = TRACK_GAP_SEC + durationsSec[i];
+    if (acc + next <= maxSideSec) {
+      acc += next;
+      sideACount++;
+    } else {
+      break;
+    }
+  }
+  return { sideACount, hasOverflow: sideACount < durationsSec.length };
 }
 
 function deEss(x: Float32Array, fs: number, accelScale: number, aMax: number): number {
@@ -263,10 +290,15 @@ export function cutRecord(tracks: CutTrackInput[], fs: number, o: CutOptions = {
   const leadIn = Math.round(3 * spr);
   const gap = Math.round(2 * spr);
   const tail = Math.round(1 * spr);
+  const maxSideSamples = Math.round((o.maxSideSec ?? MAX_SIDE_SEC) * fs);
 
   let P = leadIn + tail;
-  for (const t of tracks) P += t.L.length;
-  P += gap * Math.max(0, tracks.length - 1);
+  const activeTracks: CutTrackInput[] = [];
+  for (const t of tracks) {
+    if (P + t.L.length > maxSideSamples && activeTracks.length > 0) break;
+    activeTracks.push(t);
+    P += t.L.length + (activeTracks.length > 1 ? gap : 0);
+  }
 
   const alloc = P + Math.ceil(22 * spr);
   const A = new Float32Array(alloc);
@@ -278,7 +310,7 @@ export function cutRecord(tracks: CutTrackInput[], fs: number, o: CutOptions = {
   let pos = leadIn;
   let peak = 1e-3;
   let totalAudioSamples = 0;
-  for (const t of tracks) {
+  for (const t of activeTracks) {
     const rSrc = t.R || t.L;
     A.set(t.L, pos);
     B.set(rSrc, pos);
@@ -457,7 +489,9 @@ export function cutRecord(tracks: CutTrackInput[], fs: number, o: CutOptions = {
   renderHiFiVinylChannel(A, A, P, fs, spr, rTab, null);
   renderHiFiVinylChannel(B, B, P, fs, spr, rTab, null);
 
-  const title = tracks.map((t) => t.title || 'Untitled').join(' / ');
+  const completeTrackCount = marks.filter((m) => m.i1 <= P).length;
+  const title =
+    o.albumTitle || activeTracks.map((t) => t.title || 'Untitled').join(' / ');
   progress?.(100, 'Hi-Fi Master Lacquer Ready');
 
   return {
@@ -475,6 +509,7 @@ export function cutRecord(tracks: CutTrackInput[], fs: number, o: CutOptions = {
     Vfs,
     deEssDb,
     truncated,
+    completeTrackCount,
     tracks: marks
       .filter((m) => m.i0 < P)
       .map((m) => ({

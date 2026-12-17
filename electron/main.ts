@@ -20,7 +20,7 @@ function createWindow(): void {
     minWidth: 1180,
     minHeight: 740,
     backgroundColor: '#0a0b0e',
-    title: 'Vinyl-Pro — Physical Vinyl Emulator',
+    title: 'Vinyl-Pro v1.2.0 — Physical Vinyl Emulator',
     icon: resolveIconPath(),
     autoHideMenuBar: true,
     show: process.env.RP8000_SMOKE_TEST !== '1',
@@ -44,10 +44,14 @@ function createWindow(): void {
             const c = document.querySelector('canvas.deck-canvas');
             const gl = c ? c.getContext('webgl2') : null;
             const pill = document.querySelector('.track-pill')?.textContent || '';
+            const badge = document.querySelector('.brand-badge')?.textContent || '';
+            const sideVu = document.querySelector('.side-vu-canvas');
             const lcd = document.querySelector('#lcd-pitch')?.textContent || '';
             return {
               hasCanvas: !!c,
               hasWebGL2: !!gl,
+              hasSideVU: !!sideVu,
+              versionBadge: badge,
               canvasW: c ? c.width : 0,
               canvasH: c ? c.height : 0,
               trackPill: pill,
@@ -58,6 +62,8 @@ function createWindow(): void {
           const ok =
             check.hasCanvas &&
             check.hasWebGL2 &&
+            check.hasSideVU &&
+            check.versionBadge === 'v1.2.0' &&
             check.canvasW > 0 &&
             check.trackPill.includes('Vinyl-Pro Test Pressing') &&
             errors.length === 0;
@@ -91,6 +97,35 @@ app.whenReady().then(() => {
     });
     if (res.canceled || res.filePaths.length === 0) return null;
     const filePath = res.filePaths[0];
+    const buf = await fs.readFile(filePath);
+    return {
+      name: path.basename(filePath),
+      data: new Uint8Array(buf),
+    };
+  });
+
+  ipcMain.handle('dialog:openAudioFolder', async () => {
+    if (!mainWindow) return null;
+    const res = await dialog.showOpenDialog(mainWindow, {
+      title: 'Select Folder to Cut Full Vinyl Side',
+      properties: ['openDirectory'],
+    });
+    if (res.canceled || res.filePaths.length === 0) return null;
+    const folderPath = res.filePaths[0];
+    const entries = await fs.readdir(folderPath, { withFileTypes: true });
+    const supported = new Set(['.wav', '.flac', '.mp3', '.ogg']);
+    const files = entries
+      .filter((e) => e.isFile() && supported.has(path.extname(e.name).toLowerCase()))
+      .map((e) => ({ name: e.name, filePath: path.join(folderPath, e.name) }))
+      .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+    if (files.length === 0) return null;
+    return {
+      folderName: path.basename(folderPath),
+      files,
+    };
+  });
+
+  ipcMain.handle('fs:readAudioFile', async (_ev, filePath: string) => {
     const buf = await fs.readFile(filePath);
     return {
       name: path.basename(filePath),
